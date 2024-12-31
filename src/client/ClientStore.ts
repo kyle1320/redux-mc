@@ -97,6 +97,8 @@ export abstract class ClientStore<TSpec extends IApplicationSpec> {
   public handleL3(action: TSpec["actions"]["L3"]): void {}
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   public handleL4(action: TSpec["actions"]["L4"]): void {}
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  public handleReq(action: TSpec["actions"]["Req"]): void {}
 
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   public abstract onVersionMismatch(client: string, server: string): void;

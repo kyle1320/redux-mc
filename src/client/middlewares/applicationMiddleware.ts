@@ -25,6 +25,9 @@ export function applicationMiddleware<TSpec extends IApplicationSpec>(
       case "L4":
         clientStore.handleL4(action);
         break;
+      case "Req":
+        clientStore.handleReq(action);
+        break;
     }
   };
 }
