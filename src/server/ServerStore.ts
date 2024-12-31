@@ -118,13 +118,13 @@ export abstract class ServerStore<TSpec extends IApplicationSpec> {
   public abstract reduceL3: Reducer<TSpec["state"]["L3"], TSpec["actions"]["L3"]>;
 
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  public handleL0(action: TSpec["actions"]["L0"]): void {}
+  public handleL0(action: TSpec["actions"]["L0"], oldState: TSpec["state"]["L0"]): void {}
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  public handleL1(action: TSpec["actions"]["L1"]): void {}
+  public handleL1(action: TSpec["actions"]["L1"], oldState: TSpec["state"]["L1"]): void {}
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  public handleL2(action: TSpec["actions"]["L2"], clientId: string): void {}
+  public handleL2(action: TSpec["actions"]["L2"], clientId: string, oldState: TSpec["state"]["L2"]): void {}
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  public handleL3(action: TSpec["actions"]["L3"], clientId: string): void {}
+  public handleL3(action: TSpec["actions"]["L3"], clientId: string, oldState: TSpec["state"]["L3"]): void {}
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   public handleReq(action: TSpec["actions"]["Req"], clientId: string): void {}
 

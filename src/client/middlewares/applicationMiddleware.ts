@@ -9,21 +9,23 @@ import { ClientStoreInternalAction } from "../types";
 export function applicationMiddleware<TSpec extends IApplicationSpec>(
   clientStore: ClientStore<TSpec>
 ): ReduxMiddleware<never, ClientStoreState<TSpec>, Dispatch<ClientStoreInternalAction<TSpec>>> {
-  return () => (next) => (action: ClientStoreInternalAction<TSpec>) => {
+  return (store) => (next) => (action: ClientStoreInternalAction<TSpec>) => {
+    const oldState = store.getState();
+
     next(action);
 
     switch (action.kind) {
       case "L1":
-        clientStore.handleL1(action);
+        clientStore.handleL1(action, oldState.L1);
         break;
       case "L2":
-        clientStore.handleL2(action);
+        clientStore.handleL2(action, oldState.L2);
         break;
       case "L3":
-        clientStore.handleL3(action);
+        clientStore.handleL3(action, oldState.L3);
         break;
       case "L4":
-        clientStore.handleL4(action);
+        clientStore.handleL4(action, oldState.L4);
         break;
       case "Req":
         clientStore.handleReq(action);
