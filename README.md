@@ -131,6 +131,42 @@ const server = new MyAppServer();
 new WebSocketClient(ws, server, id);
 ```
 
+### Changes happen as a whole
+
+A dispatch, along with everything its middlewares dispatch, is one change. Clients hear of it in one message once it is complete. If a reducer or middleware throws, the whole change is undone, clients hear nothing, and the error goes to whoever dispatched: `WebSocketClient` reports it to the client whose action it was. Use `transaction(() => { ... })` to make several dispatches one change.
+
+### Checking what clients send
+
+A client can send anything, so override `isValidAction(action, client)` to check that an `L3` or `Req` action has a type and payload your application knows. Redux MC rejects those that don't, and any other kind of action, with an `InvalidActionError`. Whether a well-formed request makes sense at the moment is still up to `handleReq`.
+
+### Timers
+
+`schedule(name, at)` calls `onTimer(name)` at a time in milliseconds since the epoch, and `unschedule(name)` cancels it. Scheduling a name again moves it. Timers are part of the change that sets them, so they are undone with it. A timer whose handler throws isn't run again; one whose changes can't be saved (see `onCommit` below) is retried, waiting longer each time. Pass `onError` to handle errors thrown by timers the store runs, or by sending to clients; otherwise they are thrown.
+
+### Servers that sleep or restart
+
+A server can be saved and continued elsewhere, for example in a Cloudflare Durable Object that hibernates between messages:
+
+```typescript
+const server = new MyAppServer({
+  snapshot, // from an earlier onCommit, if there is one
+  sync: false, // no periodic message to stay awake for
+  externalTimers: true, // the host wakes the server for its timers
+  onCommit: (snapshot) => {
+    save(snapshot); // plain JSON
+    wakeAt(server.nextTimer()); // or null for never
+  }
+});
+server.resume(clientsStillConnected);
+
+// When woken:
+server.runTimers();
+```
+
+- `runTimers` throws if a timer failed. If `nextTimer()` is still in the past then, its changes couldn't be saved, so wait before trying again.
+- `onCommit` is called after each change and before clients hear of it, so they never see something that wasn't saved. If it throws, the change is undone.
+- `resume(clients)` continues with the clients whose connections survived, without connecting them again, and disconnects the others the snapshot had. Construct a `BaseClient` with `true` as its third argument if it had completed its handshake.
+
 ### Action helpers
 
 Redux MC provides helpers for creating actions with `kind`s. These are available under `redux-mc/util`.

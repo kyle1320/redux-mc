@@ -9,32 +9,50 @@ export abstract class BaseClient<TSpec extends IApplicationSpec> implements ICli
 
   protected readonly supportsBatching: boolean = true;
 
-  private finishedHandshake = false;
+  private finishedHandshake: boolean;
 
+  /** Pass `finishedHandshake` for a client `ServerStore.resume` continues that had completed it. */
   public constructor(
     protected readonly store: ServerStore<TSpec>,
-    public readonly id: string
-  ) {}
+    public readonly id: string,
+    finishedHandshake = false
+  ) {
+    this.finishedHandshake = finishedHandshake;
+  }
+
+  /** Whether the handshake is complete, so the client is listening. */
+  protected get isReady() {
+    return this.finishedHandshake;
+  }
 
   public send(action: Action) {
     if (action.kind === "Meta" && action.type === metaActions.handshakeReply.type) {
       this.finishedHandshake = true;
+      try {
+        this.deliver(action);
+      } catch (e) {
+        this.finishedHandshake = false;
+        throw e;
+      }
+      return;
     }
 
     // Don't send any actions until the handshake is complete.
     // This way the client isn't updating outdated store.
-    if (this.finishedHandshake) {
-      (action as any)._time = Date.now();
+    if (this.finishedHandshake) this.deliver(action);
+  }
 
-      // Un-batch multiActions if this client does not support batching.
-      // This is useful for custom or AI clients that need to detect specific actions.
-      if (!this.supportsBatching && action.kind === "Meta" && action.type === metaActions.multiAction.type) {
-        for (const act of action.payload as Action[]) {
-          this.doSend(act);
-        }
-      } else {
-        this.doSend(action);
+  private deliver(action: Action) {
+    (action as any)._time = Date.now();
+
+    // Un-batch multiActions if this client does not support batching.
+    // This is useful for custom or AI clients that need to detect specific actions.
+    if (!this.supportsBatching && action.kind === "Meta" && action.type === metaActions.multiAction.type) {
+      for (const act of action.payload as Action[]) {
+        this.doSend(act);
       }
+    } else {
+      this.doSend(action);
     }
   }
 
@@ -43,7 +61,11 @@ export abstract class BaseClient<TSpec extends IApplicationSpec> implements ICli
   }
 
   protected sendError(error: unknown) {
-    this.send(metaActions.error(error));
+    try {
+      this.send(metaActions.error(error));
+    } catch {
+      // It can't be reached, which may well be the error it was to be told of.
+    }
   }
 
   protected connect() {
@@ -52,6 +74,7 @@ export abstract class BaseClient<TSpec extends IApplicationSpec> implements ICli
       this.sync();
     } catch (e) {
       this.sendError(e);
+      this.close();
     }
   }
 
